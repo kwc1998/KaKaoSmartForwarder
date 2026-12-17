@@ -1,6 +1,7 @@
 package kr.co.kwc1998.kakaosmartforwarder
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
@@ -33,11 +34,15 @@ class MainActivity : Activity() {
             text = "카카오톡 알림에 표시된 메시지를 감지합니다. 알림 미리보기가 켜져 있어야 합니다."
             textSize = 14f
         })
+        root.addView(TextView(this).apply {
+            text = "개인정보 안내: 알림 접근을 허용하면 이 앱은 카카오톡 알림에 표시된 대화방 이름, 보낸 사람 및 메시지 내용을 키워드 확인과 전달 기능을 위해 읽을 수 있습니다. 감지 내용과 이력은 이 휴대폰 앱 내부에만 저장되며 별도 서버로 전송하지 않습니다. 알림 접근을 언제든지 시스템 설정에서 끌 수 있고, 아래 버튼으로 저장된 이력을 삭제할 수 있습니다."
+            textSize = 14f
+        })
         status = TextView(this).apply { textSize = 15f }
         root.addView(status)
         root.addView(Button(this).apply {
             text = "1. 알림 접근 권한 설정"
-            setOnClickListener { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+            setOnClickListener { requestNotificationAccess() }
         })
         enabled = CheckBox(this).apply { text = "메시지 감지 사용" }
         paused = CheckBox(this).apply { text = "전달 일시정지" }
@@ -56,12 +61,16 @@ class MainActivity : Activity() {
             setOnClickListener { saveSettings(); Toast.makeText(this@MainActivity, "설정을 저장했습니다.", Toast.LENGTH_SHORT).show() }
         })
         root.addView(Button(this).apply {
-            text = "알림 권한 설정 열기"
-            setOnClickListener { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+            text = "알림 접근 권한 설정 열기"
+            setOnClickListener { requestNotificationAccess() }
         })
         root.addView(Button(this).apply {
             text = "최근 메시지를 카카오톡으로 전달"
             setOnClickListener { forwardLatest() }
+        })
+        root.addView(Button(this).apply {
+            text = "감지 이력 및 최근 메시지 삭제"
+            setOnClickListener { confirmClearLocalData() }
         })
         root.addView(Button(this).apply { text = "최근 감지 이력 새로고침"; setOnClickListener { refresh() } })
         latest = TextView(this).apply { textSize = 14f }
@@ -72,6 +81,38 @@ class MainActivity : Activity() {
         }
         loadSettings()
         refresh()
+    }
+
+    private fun requestNotificationAccess() {
+        AlertDialog.Builder(this)
+            .setTitle("알림 접근 권한 안내")
+            .setMessage(
+                "카톡 스마트 전달은 키워드 메시지를 찾기 위해 카카오톡 알림에 표시된 대화방 이름, 보낸 사람 및 메시지 내용을 읽습니다. 읽은 내용은 이 기기의 앱 내부에 감지 이력으로 저장되며 외부 서버로 전송하지 않습니다. 알림 접근을 허용하지 않으면 자동 감지는 작동하지 않습니다. 동의하지 않으면 취소할 수 있으며, 허용한 뒤에도 Android 설정에서 언제든지 권한을 해제할 수 있습니다."
+            )
+            .setNegativeButton("취소", null)
+            .setPositiveButton("동의하고 설정 열기") { _, _ ->
+                startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            }
+            .show()
+    }
+
+    private fun confirmClearLocalData() {
+        AlertDialog.Builder(this)
+            .setTitle("저장된 감지 이력 삭제")
+            .setMessage("최근 메시지와 감지 이력을 이 휴대폰에서 삭제하시겠습니까? 키워드 및 전달 설정은 유지됩니다.")
+            .setNegativeButton("취소", null)
+            .setPositiveButton("삭제") { _, _ ->
+                prefs().edit()
+                    .remove("history")
+                    .remove("latest_message")
+                    .remove("latest_body")
+                    .remove("latest_timestamp")
+                    .remove("last_event_key")
+                    .apply()
+                refresh()
+                Toast.makeText(this, "감지 이력을 삭제했습니다.", Toast.LENGTH_SHORT).show()
+            }
+            .show()
     }
 
     override fun onResume() {
