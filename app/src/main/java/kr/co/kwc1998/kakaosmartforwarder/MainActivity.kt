@@ -58,6 +58,10 @@ class MainActivity : Activity() {
             text = "알림 권한 설정 열기"
             setOnClickListener { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
         })
+        root.addView(Button(this).apply {
+            text = "최근 메시지를 카카오톡으로 전달"
+            setOnClickListener { forwardLatest() }
+        })
         root.addView(Button(this).apply { text = "최근 감지 이력 새로고침"; setOnClickListener { refresh() } })
         latest = TextView(this).apply { textSize = 14f }
         root.addView(latest)
@@ -100,6 +104,19 @@ class MainActivity : Activity() {
             .putBoolean("auto_mode", autoMode.isChecked)
             .apply()
         refresh()
+    }
+
+    private fun forwardLatest() {
+        val body = prefs().getString("latest_body", "").orEmpty()
+        if (body.isBlank()) {
+            Toast.makeText(this, "전달할 감지 메시지가 없습니다.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, body)
+        }
+        startActivity(Intent.createChooser(send, "전달할 카카오톡 대화방 선택"))
     }
 
     private fun refresh() {
