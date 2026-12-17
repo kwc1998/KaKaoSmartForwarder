@@ -3,6 +3,8 @@ package kr.co.kwc1998.kakaosmartforwarder
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.os.Build
+import android.content.pm.PackageManager
 import android.provider.Settings
 import android.view.ViewGroup
 import android.widget.*
@@ -60,6 +62,9 @@ class MainActivity : Activity() {
         latest = TextView(this).apply { textSize = 14f }
         root.addView(latest)
         setContentView(scroll)
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 100)
+        }
         loadSettings()
         refresh()
     }
@@ -99,8 +104,8 @@ class MainActivity : Activity() {
 
     private fun refresh() {
         val p = prefs()
-        status.text = "감지: " + if (p.getBoolean("enabled", true)) "사용" else "중지" +
-            "  |  전달: " + if (p.getBoolean("paused", false)) "일시정지" else "활성"
+        status.text = "감지: " + (if (p.getBoolean("enabled", true)) "사용" else "중지") +
+            "  |  전달: " + (if (p.getBoolean("paused", false)) "일시정지" else "활성")
         latest.text = p.getString("history", "아직 기록된 메시지가 없습니다.")
     }
 
