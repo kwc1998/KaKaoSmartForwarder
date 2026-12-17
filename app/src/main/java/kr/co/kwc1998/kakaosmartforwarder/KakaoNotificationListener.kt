@@ -36,10 +36,12 @@ class KakaoNotificationListener : NotificationListenerService() {
 
         val key = "${sbn.key}:${message}"
         if (p.getString("last_event_key", "") == key) return
-        val line = "[${room.ifBlank { sender }}] $message"
+        val roomLabel = room.ifBlank { sender }
+        val line = "[$roomLabel] $message"
         val history = (line + "\n" + p.getString("history", "").orEmpty()).take(5000)
         p.edit().putString("last_event_key", key)
             .putString("latest_message", line)
+            .putString("latest_body", message)
             .putString("history", history)
             .putLong("latest_timestamp", System.currentTimeMillis())
             .apply()
@@ -54,17 +56,22 @@ class KakaoNotificationListener : NotificationListenerService() {
                 channelId, "키워드 감지 메시지", NotificationManager.IMPORTANCE_HIGH
             ))
         }
-        val intent = Intent(this, MainActivity::class.java)
-        val pending = PendingIntent.getActivity(this, 0, intent,
+        val openApp = PendingIntent.getActivity(this, 0,
+            Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val notification = if (Build.VERSION.SDK_INT >= 26) {
+        val forwardIntent = Intent(this, ForwardMessageReceiver::class.java)
+        val forwardPending = PendingIntent.getBroadcast(this, 1, forwardIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val builder = if (Build.VERSION.SDK_INT >= 26) {
             Notification.Builder(this, channelId)
         } else Notification.Builder(this)
-        manager.notify((System.currentTimeMillis() % Int.MAX_VALUE).toInt(),
-            notification.setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle("카톡 스마트 전달 - 키워드 감지")
-                .setContentText(message)
-                .setStyle(Notification.BigTextStyle().bigText(message))
-                .setContentIntent(pending).setAutoCancel(true).build())
+        val notification = builder.setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("카톡 스마트 전달 - 키워드 감지")
+            .setContentText(message)
+            .setStyle(Notification.BigTextStyle().bigText(message))
+            .setContentIntent(openApp)
+            .addAction(android.R.drawable.ic_menu_send, "전달", forwardPending)
+            .setAutoCancel(true).build()
+        manager.notify((System.currentTimeMillis() % Int.MAX_VALUE).toInt(), notification)
     }
 }
