@@ -1,6 +1,7 @@
 package kr.co.kwc1998.kakaosmartforwarder
 
 import android.app.Activity
+import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
 import android.os.Build
@@ -40,14 +41,14 @@ class MainActivity : Activity() {
         })
         enabled = CheckBox(this).apply { text = "메시지 감지 사용" }
         paused = CheckBox(this).apply { text = "전달 일시정지" }
-        autoMode = CheckBox(this).apply { text = "자동 전달 모드 (전달 연동 설정 필요)" }
+        autoMode = CheckBox(this).apply { text = "자동 전달 모드 (현재 미지원)" }
         root.addView(enabled); root.addView(paused); root.addView(autoMode)
 
         commonKeywords = edit(root, "공통 키워드 (쉼표로 구분)", "긴급,공지")
         roomRules = edit(root, "채팅방별 키워드 (한 줄에 방이름=키워드1,키워드2)", "")
         destinations = edit(root, "전달 대상 채팅방 이름 (쉼표로 구분)", "")
         root.addView(TextView(this).apply {
-            text = "※ 현재 버전은 알림 감지와 키워드 필터, 이력 기록을 제공합니다. 카카오톡 대화방으로 실제 메시지를 자동 발송하는 기능은 아직 연결되지 않았습니다."
+            text = "현재 버전은 알림 감지와 키워드 필터, 이력 기록 및 사용자가 확인하는 공유 전달을 제공합니다. 지정한 방으로 무인 자동 발송하는 기능은 아직 지원하지 않습니다."
             textSize = 13f
         })
         root.addView(Button(this).apply {
@@ -71,6 +72,11 @@ class MainActivity : Activity() {
         }
         loadSettings()
         refresh()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::status.isInitialized) refresh()
     }
 
     private fun edit(root: LinearLayout, label: String, hintText: String): EditText {
@@ -119,9 +125,17 @@ class MainActivity : Activity() {
         startActivity(Intent.createChooser(send, "전달할 카카오톡 대화방 선택"))
     }
 
+    private fun hasNotificationAccess(): Boolean {
+        val enabledListeners = Settings.Secure.getString(contentResolver, "enabled_notification_listeners").orEmpty()
+        val component = ComponentName(this, KakaoNotificationListener::class.java).flattenToString()
+        return enabledListeners.split(':').any { it.equals(component, ignoreCase = true) }
+    }
+
     private fun refresh() {
         val p = prefs()
-        status.text = "감지: " + (if (p.getBoolean("enabled", true)) "사용" else "중지") +
+        val access = if (hasNotificationAccess()) "허용됨" else "필요함"
+        status.text = "알림 접근: $access\n감지: " +
+            (if (p.getBoolean("enabled", true)) "사용" else "중지") +
             "  |  전달: " + (if (p.getBoolean("paused", false)) "일시정지" else "활성")
         latest.text = p.getString("history", "아직 기록된 메시지가 없습니다.")
     }
