@@ -14,6 +14,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <receiver
+            android:name=".ForwardMessageReceiver"
+            android:exported="false" />
         <service
             android:name=".KakaoNotificationListener"
             android:label="카톡 스마트 전달 알림 감지"
