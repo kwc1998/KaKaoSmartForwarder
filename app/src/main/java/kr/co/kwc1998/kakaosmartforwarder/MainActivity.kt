@@ -38,6 +38,10 @@ class MainActivity : Activity() {
             text = "개인정보 안내: 알림 접근을 허용하면 이 앱은 카카오톡 알림에 표시된 대화방 이름, 보낸 사람 및 메시지 내용을 키워드 확인과 전달 기능을 위해 읽을 수 있습니다. 감지 내용과 이력은 이 휴대폰 앱 내부에만 저장되며 별도 서버로 전송하지 않습니다. 알림 접근을 언제든지 시스템 설정에서 끌 수 있고, 아래 버튼으로 저장된 이력을 삭제할 수 있습니다."
             textSize = 14f
         })
+        root.addView(Button(this).apply {
+            text = "개인정보 처리방침 보기"
+            setOnClickListener { showPrivacyPolicy() }
+        })
         status = TextView(this).apply { textSize = 15f }
         root.addView(status)
         root.addView(Button(this).apply {
@@ -81,6 +85,35 @@ class MainActivity : Activity() {
         }
         loadSettings()
         refresh()
+    }
+
+    private fun showPrivacyPolicy() {
+        val policy = """
+개인정보 처리방침 — 카톡 스마트 전달
+
+1. 처리하는 정보와 목적
+알림 접근 권한을 허용하면 카카오톡 알림에 표시된 대화방 이름, 발신자 표시 및 메시지 내용을 읽어 키워드 일치 여부를 확인하고 감지 이력을 표시합니다.
+
+2. 저장 및 전송
+감지 내용과 설정은 이 휴대폰의 앱 내부 저장소에 보관됩니다. 앱은 인터넷 접근 권한을 선언하지 않으며 자체 서버로 데이터를 전송하지 않습니다. Android 앱 백업은 비활성화되어 있습니다.
+
+3. 외부 앱 공유
+사용자가 전달 기능을 누르고 Android 공유 화면에서 앱을 선택한 경우에만 메시지 본문이 선택한 앱으로 전달됩니다. 외부 앱의 처리는 해당 앱 사업자의 정책을 따릅니다.
+
+4. 보유 기간과 삭제
+감지 이력은 앱의 '감지 이력 및 최근 메시지 삭제' 기능으로 삭제할 수 있습니다. 앱 제거 또는 앱 데이터 삭제 시에도 앱 내부 저장 데이터가 삭제됩니다. 키워드 및 전달 설정은 이력 삭제 후에도 유지됩니다.
+
+5. 권한 선택
+알림 접근 권한은 Android 설정에서 언제든지 해제할 수 있습니다. 권한을 해제하면 알림 감지가 중단됩니다.
+
+6. 개발자 문의
+정식 배포 전 실제 개발자 정보와 문의 이메일을 개인정보 처리방침 공개 페이지에 기재할 예정입니다.
+""".trimIndent()
+        AlertDialog.Builder(this)
+            .setTitle("개인정보 처리방침")
+            .setMessage(policy)
+            .setPositiveButton("확인", null)
+            .show()
     }
 
     private fun requestNotificationAccess() {
